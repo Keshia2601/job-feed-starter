@@ -2,21 +2,43 @@ import { useState } from "react";
 import jobs from "../../data/jobs.json";
 import "./App.css";
 
+const CITY_ALIASES = {
+  bangalore: "Bengaluru",
+  gurgaon: "Gurugram",
+  delhi: "New Delhi",
+  "navi mumbai": "Mumbai",
+};
+
+const normalizeCity = (city) => {
+  const normalized = city.trim().toLowerCase();
+
+  return (
+    CITY_ALIASES[normalized] ||
+    normalized.replace(/\b\w/g, (char) => char.toUpperCase())
+  );
+};
+
 function App() {
   const [search, setSearch] = useState("");
   const [city, setCity] = useState("");
 
-  const cities = [...new Set(jobs.map((job) => job.city))].sort();
+  const cities = [
+    ...new Set(jobs.map((job) => normalizeCity(job.city))),
+  ].sort();
 
   const filteredJobs = jobs.filter((job) => {
     const matchesSearch = `${job.title} ${job.company}`
       .toLowerCase()
       .includes(search.toLowerCase());
 
-    const matchesCity = city === "" || job.city === city;
+    const matchesCity =
+      city === "" || normalizeCity(job.city) === city;
 
-    return matchesSearch && matchesCity &&
-      (job.experience || "").toLowerCase().includes("fresher");
+    const isFresher = (job.experience || "")
+      .toLowerCase()
+      .includes("fresher");
+
+    return matchesSearch && matchesCity && isFresher;
   });
 
   return (
@@ -37,7 +59,9 @@ function App() {
         <select value={city} onChange={(e) => setCity(e.target.value)}>
           <option value="">All cities</option>
           {cities.map((item) => (
-            <option key={item} value={item}>{item}</option>
+            <option key={item} value={item}>
+              {item}
+            </option>
           ))}
         </select>
       </section>
@@ -50,7 +74,7 @@ function App() {
             <h2>{job.title}</h2>
             <p>{job.company}</p>
             <div className="details">
-              <span>📍 {job.city}</span>
+              <span>📍 {normalizeCity(job.city)}</span>
               <span>{job.experience}</span>
             </div>
             <a href={job.url} target="_blank" rel="noreferrer">
